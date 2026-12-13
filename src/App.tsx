@@ -15,7 +15,7 @@ function App() {
       setUser(!!u)
       setLoading(false)
     })
-  }, [])
+  }, [user])
 
   if (loading) return <div>Loading...</div>
 
