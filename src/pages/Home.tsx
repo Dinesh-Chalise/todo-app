@@ -4,9 +4,12 @@ import { getUser } from '../data/user'
 import { getTasks, deleteTask, toggleTaskComplete } from '../data/task'
 import { db, type Task } from '../data/db'
 
+type FilterKey = 'all' | 'upcoming' | 'overdue' | 'completed'
+
 export default function Home() {
   const [nickname, setNickname] = useState<string>('')
   const [tasks, setTasks] = useState<Task[]>([])
+  const [filter, setFilter] = useState<FilterKey>('all')
 
   const loadData = () => {
     getUser().then((u) => u && setNickname(u.nickname))
@@ -16,6 +19,23 @@ export default function Home() {
   useEffect(() => {
     loadData()
   }, [])
+
+  // Filtered tasks based on selected filter
+  const filteredTasks = () => {
+    if (filter === 'all') return tasks
+    return tasks.filter((t) => {
+      if (filter === 'completed') return !!t.completed_at
+      if (filter === 'upcoming') {
+        if (!t.due_at) return false
+        return new Date(t.due_at) > new Date()
+      }
+      if (filter === 'overdue') {
+        if (!t.due_at) return false
+        return new Date(t.due_at) < new Date() && !t.completed_at
+      }
+      return true
+    })
+  }
 
   const handleExport = async () => {
     const data = await db.tasks.toArray()
@@ -76,13 +96,47 @@ export default function Home() {
             + New Task
           </Link>
         </div>
+        <div className="flex space-x-2">
+          <button
+            onClick={() => setFilter('all')}
+            className={`px-3 py-1 rounded text-sm capitalize ${
+              filter === 'all' ? 'bg-blue-500 text-white' : 'border bg-white text-gray-700'
+            }`}
+          >
+            All
+          </button>
+          <button
+            onClick={() => setFilter('upcoming')}
+            className={`px-3 py-1 rounded text-sm capitalize ${
+              filter === 'upcoming' ? 'bg-blue-500 text-white' : 'border bg-white text-gray-700'
+            }`}
+          >
+            Upcoming
+          </button>
+          <button
+            onClick={() => setFilter('overdue')}
+            className={`px-3 py-1 rounded text-sm capitalize ${
+              filter === 'overdue' ? 'bg-blue-500 text-white' : 'border bg-white text-gray-700'
+            }`}
+          >
+            Overdue
+          </button>
+          <button
+            onClick={() => setFilter('completed')}
+            className={`px-3 py-1 rounded text-sm capitalize ${
+              filter === 'completed' ? 'bg-blue-500 text-white' : 'border bg-white text-gray-700'
+            }`}
+          >
+            Completed
+          </button>
+        </div>
       </div>
 
       <div className="space-y-4">
-        {tasks.length === 0 ? (
+        {filteredTasks().length === 0 ? (
           <p className="text-gray-500">No tasks yet. Create one!</p>
         ) : (
-          tasks.map((task) => (
+          filteredTasks().map((task) => (
             <div
               key={task.id}
               className={`border p-4 rounded flex justify-between items-center ${
