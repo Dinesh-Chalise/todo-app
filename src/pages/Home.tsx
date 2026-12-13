@@ -33,9 +33,14 @@ export default function Home() {
     <div className="p-8 max-w-2xl mx-auto">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Hello, {nickname}!</h1>
-        <Link to="/tasks/new" className="bg-blue-500 text-white px-4 py-2 rounded">
-          + New Task
-        </Link>
+        <div className="space-x-2">
+          <Link to="/calendar" className="bg-gray-100 border px-4 py-2 rounded">
+            Calendar
+          </Link>
+          <Link to="/tasks/new" className="bg-blue-500 text-white px-4 py-2 rounded">
+            + New Task
+          </Link>
+        </div>
       </div>
 
       <div className="space-y-4">
