@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import NameScreen from './pages/NameScreen'
 import TaskCreate from './pages/TaskCreate'
 import TaskEdit from './pages/TaskEdit'
+import Calendar from './pages/Calendar'
 import { getUser } from './data/user'
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
         <Route path="/welcome" element={user ? <Navigate to="/" /> : <NameScreen />} />
         <Route path="/tasks/new" element={user ? <TaskCreate /> : <Navigate to="/welcome" />} />
         <Route path="/tasks/:id/edit" element={user ? <TaskEdit /> : <Navigate to="/welcome" />} />
+        <Route path="/calendar" element={user ? <Calendar /> : <Navigate to="/welcome" />} />
       </Routes>
     </BrowserRouter>
   )
