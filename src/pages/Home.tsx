@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getUser } from '../data/user'
 import { getTasks, deleteTask, toggleTaskComplete } from '../data/task'
-import { type Task } from '../data/db'
+import { db, type Task } from '../data/db'
 
 export default function Home() {
   const [nickname, setNickname] = useState<string>('')
@@ -16,6 +16,34 @@ export default function Home() {
   useEffect(() => {
     loadData()
   }, [])
+
+  const handleExport = async () => {
+    const data = await db.tasks.toArray()
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'todo-export.json'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = async (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string)
+        await db.tasks.bulkAdd(json)
+        loadData()
+      } catch {
+        alert('Failed to import data')
+      }
+    }
+    reader.readAsText(file)
+  }
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this task?')) {
@@ -34,6 +62,13 @@ export default function Home() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Hello, {nickname}!</h1>
         <div className="space-x-2">
+          <input type="file" id="import" className="hidden" onChange={handleImport} accept=".json" />
+          <label htmlFor="import" className="bg-gray-100 border px-4 py-2 rounded cursor-pointer">
+            Import
+          </label>
+          <button onClick={handleExport} className="bg-gray-100 border px-4 py-2 rounded cursor-pointer">
+            Export
+          </button>
           <Link to="/calendar" className="bg-gray-100 border px-4 py-2 rounded">
             Calendar
           </Link>
