@@ -28,6 +28,14 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+// Web Speech API types for TypeScript
+type RecognitionResult = {
+  0: { transcript: string; isFinal: boolean }
+  length: 1
+}
+
+type RecognitionResults = RecognitionResult[]
+
 export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save' }: TaskFormProps) {
   const [title, setTitle] = useState(initialValues?.title || '')
   const [notes, setNotes] = useState(initialValues?.notes || '')
@@ -38,6 +46,10 @@ export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save'
   const [projects, setProjects] = useState<Project[]>([])
   const [file, setFile] = useState<File | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [voice, setVoice] = useState<{ isListening: boolean; transcript: string }>({
+    isListening: false,
+    transcript: '',
+  })
 
   useEffect(() => {
     db.projects.toArray().then((projs) => {
@@ -60,6 +72,43 @@ export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save'
       priority,
       project_id: projectId || (projects[0] ? projects[0].id : ''),
     })
+  }
+
+  const startVoiceRecognition = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SpeechRecognition) return
+
+    const recognition = new SpeechRecognition()
+    recognition.continuous = false
+    recognition.interimResults = false
+    recognition.lang = 'en-US'
+
+    recognition.onresult = (event: { results: RecognitionResults }) => {
+      const transcript = event.results[event.results.length - 1][0].transcript
+      setVoice(prev => ({ ...prev, transcript, isListening: true }))
+    }
+
+    recognition.onerror = (event: { error: string }) => {
+      console.error('Speech recognition error:', event.error)
+      setVoice(prev => ({ ...prev, isListening: false }))
+    }
+
+    recognition.onend = () => {
+      setVoice(prev => ({ ...prev, isListening: false }))
+    }
+
+    recognition.start()
+  }
+
+  const stopVoiceRecognition = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition()
+      recognition.stop()
+    }
+    setVoice(prev => ({ ...prev, isListening: false, transcript: '' }))
   }
 
   return (
@@ -169,6 +218,34 @@ export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save'
           </div>
         )}
       </div>
+
+      {voice.isListening && (
+        <div>
+          <button
+            type="button"
+            onClick={stopVoiceRecognition}
+            className="w-full border p-2 rounded text-sm text-red-600 hover:text-red-800 cursor-pointer"
+          >
+            Stop Listening
+          </button>
+          <p className="mt-2 text-xs text-gray-500">Listening...</p>
+        </div>
+      )}
+
+      {!voice.isListening && voice.transcript && (
+        <p className="mt-2 text-xs text-gray-500">
+          Heard: {voice.transcript}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={voice.isListening ? undefined : startVoiceRecognition}
+        className="w-full border p-2 rounded text-sm text-green-600 hover:text-green-800 cursor-pointer"
+        disabled={voice.isListening}
+      >
+        {voice.isListening ? 'Listening...' : 'Speak...'}
+      </button>
 
       <button type="submit" className="w-full bg-blue-500 text-white p-2 rounded">
         {submitLabel}
