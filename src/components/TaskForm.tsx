@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { db, type Project } from '../data/db'
 
 interface TaskFormProps {
@@ -17,8 +17,15 @@ interface TaskFormProps {
     due_at?: number
     priority: 'low' | 'medium' | 'high'
     project_id: string
+    file?: File | null
   }) => void
   submitLabel?: string
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save' }: TaskFormProps) {
@@ -29,6 +36,8 @@ export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save'
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>(initialValues?.priority || 'medium')
   const [projectId, setProjectId] = useState(initialValues?.project_id || '')
   const [projects, setProjects] = useState<Project[]>([])
+  const [file, setFile] = useState<File | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     db.projects.toArray().then((projs) => {
@@ -123,6 +132,42 @@ export default function TaskForm({ initialValues, onSubmit, submitLabel = 'Save'
             </option>
           ))}
         </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">Attach File</label>
+        <input
+          type="file"
+          accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.slides,.zip"
+          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          className="w-full border p-2 rounded"
+          style={{ display: 'none' }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          className="w-full border p-2 rounded text-sm text-blue-600 hover:text-blue-800 cursor-pointer"
+        >
+          Browse... or drag file here
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.slides,.zip"
+          style={{ display: 'none' }}
+        />
+        {file && (
+          <div className="mt-2 text-xs text-gray-500">
+            {file.name}: {formatFileSize(file.size)}
+            <button
+              type="button"
+              onClick={() => setFile(null)}
+              className="ml-2 text-xs font-medium text-red-600 underline"
+            >
+              Remove
+            </button>
+          </div>
+        )}
       </div>
 
       <button type="submit" className="w-full bg-blue-500 text-white p-2 rounded">
